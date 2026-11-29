@@ -1,0 +1,41 @@
+# Fine-tune the released crack-trained VGG16 U-Net on the existing robot split.
+# This is a separate experiment; it does not resume the earlier small U-Net.
+experiment: unet_vgg16_robot_cpu
+seed: 42
+device: cpu
+output_dir: runs
+
+data:
+  processed_root: data/processed
+  train_sources: [robot]
+  eval_sources: [robot]
+  crop_size: 256
+  crack_bias: 0.5
+  photometric: 0.15
+  num_workers: 0
+
+model:
+  name: unet_vgg16
+  freeze_encoder: true
+  init_from: models/khanhha_unet_vgg16_pretrained.pt
+
+loss:
+  bce_weight: 0.5
+  dice_weight: 0.5
+  pos_weight: 2.0
+
+train:
+  epochs: 30
+  batch_size: 2
+  lr: 0.00005
+  weight_decay: 0.0001
+  amp: false
+  grad_clip: 1.0
+  early_stop_patience: 10
+  max_train_batches: null
+  max_val_batches: null
+
+eval:
+  ground_mask: ../src/crack_detection/models/robot_mask_color.png
+  thresholds: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]
+  tolerance_px: 2

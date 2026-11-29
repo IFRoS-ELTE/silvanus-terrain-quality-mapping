@@ -41,3 +41,34 @@ def test_best_threshold_is_picked():
     meter = SegmentationMeter([0.3, 0.5, 0.7])
     meter.update(probs, gt)
     assert meter.best("dice")["threshold"] == 0.3
+
+
+def test_robot_pixels_are_excluded_even_at_zero_threshold():
+    target = np.ones((4, 4))
+    probs = np.ones((4, 4))
+    valid = np.zeros((4, 4), dtype=bool)
+    valid[0, 0] = True
+    # Only one valid pixel is a TP. The other pixels are not TP/FP/FN.
+    meter = SegmentationMeter([0.0])
+    meter.update(probs, target, valid_mask=valid)
+    counts = meter.counts[0.0]
+    assert (counts.tp, counts.fp, counts.fn) == (1, 0, 0)
+
+
+def test_ground_mask_removes_false_positives_and_ignored_targets():
+    target = np.zeros((4, 4))
+    target[0, 0] = target[3, 3] = 1
+    probs = np.zeros((4, 4))
+    probs[0, 0] = probs[2, 2] = 1
+    valid = np.zeros((4, 4), dtype=bool)
+    valid[:2] = True
+    meter = SegmentationMeter([0.5])
+    meter.update(probs, target, valid_mask=valid)
+    assert meter.compute(0.5)["dice"] == pytest.approx(1.0)
+    assert meter.compute(0.5)["tol_f1"] == pytest.approx(1.0)
+
+
+def test_wrong_ground_mask_shape_is_rejected():
+    meter = SegmentationMeter([0.5])
+    with pytest.raises(ValueError, match="Valid mask"):
+        meter.update(np.zeros((4, 4)), np.zeros((4, 4)), np.ones((2, 2)))

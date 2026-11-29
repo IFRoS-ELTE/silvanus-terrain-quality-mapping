@@ -214,6 +214,601 @@ Requested by the team lead: the IMU roughness node on bag replay, and the box pl
 - Medians per surface reproduce PROGRESS.md: camera within 0.3 mm; IMU equal for wood chips and grass/dirt, asphalt 2.55 vs 2.2 and red path 0.31 vs 0.51 (per-distance vs per-time sampling, corrected labels, few red-path pieces).
 - Camera unevenness against IMU roughness: Spearman rho = -0.54 over 239 pieces, and no positive relation inside any surface. The camera measures shape, the band ratio measures hardness. Reported as complementary signals, not as "the camera predicts the IMU". For the team lead: the bump-check figure should use crossing jolts instead.
 
+### 2026-11-11: first local AI-assisted crack training labels
+
+Aritra requested annotation without working in CVAT. The assistant
+screened all 30 selected RGB frames from `garden_surfaces_1618`
+(0.000–35.081 s) against the v1 drafts and refined overlays. The masks use
+v1 seeds at 0.80, connected regions down to probability 0.35, component
+minimum 8 pixels, and the existing colour robot mask. Original images and
+pixel coordinates are unchanged. Thin crack branches remain imperfect.
+
+Saved 30 image/mask pairs in
+`vision_training/data/raw/robot/garden_surfaces_1618/`, with timestamps,
+checksums and explicit AI-label provenance. `splits.yaml` retains the
+seven-bag plan from `docs/crack_model.md`. Backup:
+`frames/annotation_batch_01_1618/garden_surfaces_1618_ai_training.zip`.
+The helpers are `tools/auto_annotate_cracks.py` and
+`tools/package_crack_training_labels.py`; the latter only accepts training
+bags. No human verification or independent validation/test annotation is
+claimed. No v2 training or new Dice/IoU/FP-per-metre result has been run.
+Next bag for training negatives: `corridor_book_1434_indoor_books`.
+
+### 2026-11-11: indoor tile negatives from the books run
+
+Processed the downloaded `corridor_book_1434_indoor_books` recording
+(1,000 colour images, about 33 s). Extracted 34 original 640x480 PNG frames
+at 1 fps, 0.000–33.082 s, keeping the bag timestamps in `index.csv`.
+The assistant inspected all 34 sampled images: intact tile and grout,
+scuffs, shadows, books and the robot; no visible genuine cracks. Assigned
+explicit all-black crack masks. No crack-model predictions were used to
+generate these negative labels; no independent human verification is claimed.
+The final seconds include similar stationary views.
+
+Saved 34 training image/mask pairs under
+`vision_training/data/raw/robot/corridor_book_1434_indoor_books/`, with
+checksums, a manifest and visual-label provenance. The packager now accepts
+visually screened background labels, checks that their masks are empty,
+and continues to reject non-training bags. Backup:
+`frames/annotation_batch_02_1434/corridor_book_1434_indoor_books_ai_training.zip`.
+There are now 30 crack-positive and 34 negative robot training frames.
+Next training bag: `garden_surfaces_1628`. Fine-tuning and validation/test
+annotation remain pending; no new model-accuracy numbers are claimed.
+
+### 2026-11-11: garden 1628 mixed crack/negative training batch
+
+Extracted 178 original 640x480 RGB PNGs at 2 fps from the downloaded
+`garden_surfaces_1628` recording (2,674 colour messages), 0.000–88.836 s.
+The Drive download renamed its MCAP to `garden_surfaces_1628_0-001.mcap`;
+a temporary symlink view matched the metadata filename, avoiding a second
+copy of the 4.4 GiB recording and leaving the source unchanged.
+
+The assistant screened 44 asphalt and 51 negative candidates, reviewed
+all positive draft overlays, and retained 33 crack-positive asphalt frames
+(68.754–86.834 s) plus 51 background frames. The negatives cover the red
+rubber path, wood chips and grass/dirt at about 1 fps. The concrete/asphalt
+boundary, obscured tail, and four poor drafts around 83–85 s were excluded.
+Positive masks use v1 seeds at 0.80, connected growth to 0.35, minimum
+component 8 pixels, and the colour robot mask. On this grey-asphalt subset,
+an optional colour-component rule removes 9,143 candidate pixels on
+coloured vegetation. This is a label-processing aid, not a deployment
+change or validated segmentation method. Thin cracks and borders remain
+imperfect. Negative masks are all black from visual inspection, without
+model predictions. No human verification or independent test labels are
+claimed.
+
+Saved 84 image/mask pairs under
+`vision_training/data/raw/robot/garden_surfaces_1628/`, retaining exact
+image hashes, timestamps and per-frame label methods. The packager now
+supports mixed annotation sources while requiring background masks to be
+empty and keeping validation/test bags excluded. Backup:
+`frames/annotation_batch_03_1628/garden_surfaces_1628_ai_training.zip`.
+The initial robot training set now has 148 frames: 63 positive and 85
+negative. Next bag is `garden_surfaces_1607` for validation; independent
+validation/test annotation and v2 training remain pending. No new
+Dice/IoU/FP-per-metre measurements are reported.
+
+### 2026-11-11: garden 1607 provisional validation references
+
+Extracted 88 original 640x480 colour PNGs at 2 fps, 0.000–43.658 s, from
+`garden_surfaces_1607`. The colour stream stops before the recording ends.
+Drive renamed its MCAP with a `-001` suffix; a temporary symlink matched
+the metadata filename without copying or changing the source recording.
+
+Retained five clear positive asphalt frames (0.000 and 4.529–6.030 s) and
+27 negatives covering grass/dirt (10.033–32.083 s) and the rubber path
+(36.152–39.154 s). Duplicate stationary views, motion blur and transitions
+were excluded. The assistant traced crack branches on the original RGB
+images without running v1 or v2. `tools/annotate_crack_references.py`
+refines supplied waypoints with local grayscale contrast in a 5-pixel
+corridor and rasterises approximate trace widths. Leaf/twig exclusions
+and the existing colour robot ROI keep foreground objects out of masks.
+All originals and positive overlays were visually screened; negative
+masks are explicitly empty.
+
+Saved 32 image/mask pairs, timestamps, vector traces, hashes and provenance
+under `vision_training/data/raw/robot/garden_surfaces_1607/`, explicitly
+assigned to validation. These are provisional AI references independent
+of crack-model predictions, **not independently human-verified ground
+truth**. Fine branches and exact borders may remain imperfect. Disclose
+their origin in diagnostic scores; human verification remains needed for
+definitive ground-truth claims.
+
+Backup: `frames/annotation_batch_04_1607/garden_surfaces_1607_ai_reference.zip`
+(17.5 MiB), verified by CRC and all archived PNG hashes. The real converter
+and split assignment preserve 148 training frames (63 positive/85 negative)
+and 32 validation frames (5 positive/27 negative). All earlier training
+image/mask hashes still match. The new helper rejects model-sourced and
+unreviewed references; the training helper still refuses validation bags.
+No v2 training or new Dice/IoU/FP-per-metre measurements have been run.
+Next bag: `corridor_book_1338_indoor` for indoor validation negatives.
+
+### 2026-11-11: corridor 1338 indoor validation negatives
+
+Extracted 34 original 640x480 colour PNGs at 1 fps, 0.000–33.148 s, from
+`corridor_book_1338_indoor` (1,000 colour messages, approximately 33 s).
+The assistant visually inspected all 34 sampled originals and found intact
+tile/grout, small floor marks, shadows and the robot, with no visible
+genuine cracks. Excluded blurred frames at 31.146 and 32.147 s; retained
+32 negatives with explicit all-black crack masks. No crack-model predictions
+were used. These are provisional AI visual references without independent
+human verification.
+
+Saved 32 image/mask pairs, timestamps, checksums, a manifest and reference
+provenance under `vision_training/data/raw/robot/corridor_book_1338_indoor/`,
+assigned to validation. The reference helper now records background-only
+annotation without claiming crack tracing/path refinement was performed.
+Review sheets and all extracted originals are retained. Backup:
+`frames/annotation_batch_05_1338/corridor_book_1338_indoor_ai_reference.zip`
+(8.2 MiB), checked by CRC and archived PNG hashes.
+
+The real converter/split assignment retains 148 training frames (63 positive,
+85 negative) and now 64 validation frames (5 positive, 59 negative). All
+earlier image/mask hashes still match their provenance. The downloaded raw
+bag is unchanged. No v2 training or new Dice/IoU/FP-per-metre results have
+been run. Next bag: `garden_surfaces_1548`, reserved for test references
+independent of the crack models being evaluated.
+
+### 2026-11-11: garden 1548 provisional test reference subset
+
+Extracted 174 original 640x480 RGB PNGs at 2 fps, 0.000–86.736 s, from
+`garden_surfaces_1548` (2,604 colour messages). A temporary symlink view
+matched the downloaded `garden_surfaces_1548_0-001.mcap` to its metadata
+filename without duplicating or changing the raw recording. Preserved
+all 4,344 `/odom` samples as CSV, with timestamps, poses, velocities,
+raw cumulative planar distance and source provenance, plus bag metadata.
+
+The first test reference subset has ten positive asphalt frames at 0.000,
+57.114, 58.115, 60.117, 62.118, 64.119, 65.131, 66.154, 68.156 and 70.157 s,
+and 20 grass/dirt negatives at about 2-second intervals from 14.050 to
+52.111 s. Inspection found cracks near the start and on late asphalt too;
+the documented 57–72 s interval is not a complete absence/presence label.
+Two late positive candidates (78.163 and 80.164 s) were excluded for motion
+blur. Unselected frames are not implicitly assigned negative masks.
+
+The assistant traced visible branches from original RGB images without
+running v1 or v2 and reviewed all selected originals and positive overlays.
+Nine positive masks retain dense visual anchors with the existing 5-pixel
+image-contrast search. A corrected 66.154 s view uses the new optional
+continuous trace corridor with per-trace radii and local endpoint snapping;
+the guide no longer fixes each intermediate point. Leaf/twig exclusions
+and the colour ground ROI are applied. Negatives have explicit empty masks.
+These are provisional AI visual references, not independently human-verified
+ground truth. Exact borders and fine branches remain approximate.
+
+Saved 30 image/mask pairs under
+`vision_training/data/raw/robot/garden_surfaces_1548/`, explicitly in test.
+Backup: `frames/annotation_batch_06_1548/garden_surfaces_1548_ai_reference.zip`
+(16.7 MiB), including final traces, label/source provenance, frame timestamps,
+all raw odometry samples and source metadata. Final review pairs and
+negative contact sheets are under `frames/annotation_batch_06_1548/review/`;
+superseded drafts are separate. Every archived dataset file and ZIP CRC
+were verified. All 174 extracted originals remain available.
+
+The actual converter/split assignment preserves 148 train, 64 validation
+and 30 test samples, with this complete selected bag group in test. All
+1,814 previously retained artifact files remain unchanged. The updated
+helper reproduces all 32 earlier garden 1607 masks exactly in its original
+mode and rejects odometry context from a different bag before creating output.
+
+No v2 training or new Dice/IoU/FP-per-metre measurements have been run.
+This is selected-frame reference coverage; future distance-based scores
+must use matching detection/trajectory coverage, not the full recording
+distance as a denominator for subset detections. The raw 1548 bag remains
+locally. Next bag: `corridor_groundtruth_1447` for indoor test references.
+
+### 2026-11-11: corridor 1447 indoor test negatives
+
+Extracted 40 original 640x480 RGB PNGs at 1 fps, 0.000–39.048 s, from
+`corridor_groundtruth_1447` (1,178 colour messages). The assistant visually
+inspected all 40 sampled originals and found intact tile/grout, foam
+blocks/strips, wooden blocks, small marks, object edges, shadows and the
+robot, with no visible pavement cracks. Retained every sampled frame with
+an explicit all-black crack mask. No crack-model predictions or path
+refinement were used. These remain provisional AI visual references
+without independent human verification; the `groundtruth` bag name refers
+to measured obstacles, not verified crack segmentation.
+
+Saved 40 image/mask pairs, frame timestamps, checksums, a manifest and label
+provenance under `vision_training/data/raw/robot/corridor_groundtruth_1447/`,
+explicitly in test. Preserved all 2,000 raw `/odom` samples and source
+metadata for later distance-based evaluation. Odometry timestamps cover
+the sampled frame interval, and stored cumulative XY distance is unfiltered.
+Review sheets are in `frames/annotation_batch_07_1447/review/`.
+Backup: `frames/annotation_batch_07_1447/corridor_groundtruth_1447_ai_reference.zip`
+(9.2 MiB), including all annotation and odometry context files; every
+archived dataset file and the ZIP CRC were verified.
+
+The actual converter/split assignment now retains 148 training (63 positive,
+85 negative), 64 validation (5 positive, 59 negative) and 70 test frames
+(10 positive, 60 negative), with all seven bags in their planned splits.
+All earlier image/mask hashes still match provenance. The downloaded raw
+recording remains unchanged and locally available.
+
+All seven planned bags have an initial annotation batch. The training
+subset remains below the original approximate target of 120 positive and
+150 negative frames. Next: review mask quality and expand training-bag
+selection before fine-tuning. No v2 training/export or new Dice, IoU or
+FP-per-metre results have been run. Future distance-based reporting needs
+a defined false-positive counting protocol and matching detection/trajectory
+coverage, with AI reference origin and sampling scope disclosed.
+
+### 2026-11-11: local CPU setup; assistant-started training stopped
+
+Correction: Aritra intended setup so he could train and generate results
+himself. The assistant had started training prematurely. On clarification
+the run was stopped after ten completed epochs and part of the next epoch.
+Its checkpoints and the two setup runs were preserved under
+`vision_training/runs/assistant_stopped/`. They are not adopted as Aritra's
+v2 results. The starting checkpoint, datasets and environment remain ready
+for his own fresh run.
+
+Aritra chose CPU training on the Core i5-13420H laptop. Found the released
+v1 checkpoint in `/home/aritra-das/Desktop/model_crack/`, verified SHA256
+`cf4b60381f7ea9fcd7850a587c14fe1a8965fb447f01adb79aa18c0b5ba4f608`, and
+copied it into `vision_training/models/`. Installed CPU PyTorch 2.12.1,
+torchvision 0.27.1 and the training dependencies into the project `.venv`.
+The isolated environment passes `pip check`; frozen versions and setup
+reports are under `vision_training/runs/cpu_setup/`.
+
+Added `configs/finetune_robot_cpu.yaml`: same model, public/robot mix,
+256-pixel crops, learning rate and 60-epoch limit as the GPU configuration,
+with CPU device, batch size 4, two data workers and AMP disabled.
+`scripts/train_cpu.sh` defaults to four compute threads and keeps ROS
+Python overlays out of the child environment. It also puts Matplotlib's
+cache under the ignored run directory.
+
+Downloaded DeepCrack and CrackForest from the configured URLs and prepared
+937 samples: 342 public + 148 robot training images, 64 robot validation
+images, and 70 held-out robot test images, plus public validation/test and
+12 unused overlapping DeepCrack crops. Every robot bag retains its planned
+split. The source archives and hashes are kept in `data/raw/_archives/`.
+
+A synthetic CPU forward/backward check loaded the v1 weights and passed
+(about 0.31 s per batch of four 256-pixel crops after warm-up, about 932 MiB
+peak process RSS). Fourteen model/data/metric tests passed. The first
+two-batch pipeline check hit sandbox restrictions on PyTorch worker
+communication; rerunning with approved host access passed. No GPU driver
+changes were made.
+
+The assistant-started full run was moved to:
+`vision_training/runs/assistant_stopped/unet16_finetune_robot_cpu_20261111_200529/`.
+The training dataset contains 490 images and validation covers all 64 robot
+validation images. The loader uses 122 full training batches per epoch,
+dropping two samples after shuffling. The run has a 60-epoch cap and early
+stopping after 20 epochs without validation
+Dice improvement. Initial full epochs took 48–50 s, suggesting about
+50 minutes at the current pace if all 60 epochs run. Follow `train.log`
+and `history.csv`; checkpoints `best.pt` and `last.pt` have been written.
+`runs/cpu_setup/active_run.json` now records the stopped state and archived
+path. No training is active. No v2 export or held-out test comparison was
+run. Validation uses the provisional AI references described above.
+
+Added the missing manual results workflow: `scripts/compare_robot_models.py`
+and `scripts/finish_cpu_run.sh`. After Aritra completes his own training,
+the finish command exports v2, compares both checkpoints on both test bags,
+writes Dice/IoU/FP-observation-per-metre tables and CSVs, and appends the
+comparison/protocol to `docs/crack_model.md`. It refuses archived assistant
+runs, unfinished training and existing output files.
+
+The FP protocol counts 8-connected component observations (minimum 150
+pixels, no reference crack within 2 pixels) at up to 1 Hz, using matching
+disjoint one-second-capped odometry windows and excluding windows with
+under 0.01 m travel. It does not deduplicate physical hazards. Ground ROI,
+sampling coverage, reference origin and checkpoint thresholds are recorded.
+Six pure calculation tests passed, covering sparse/overlapping windows,
+stationary frames, trajectory coverage, ROI and component matching. The
+data-only check also passed with `model_execution: false`; no actual model
+inference or further training was run after the stop. Manual instructions
+are in `vision_training/CPU_RUN_GUIDE.md`.
+
+### 17 November 2026: separate pretrained crack U-Net VGG16 CPU setup
+
+Aritra requested a pretrained alternative and asked to receive a training
+command after setup. Downloaded the author's 117,241,281-byte VGG16 crack
+checkpoint from the link in `khanhha/crack_segmentation`; pinned source commit
+`e924b6a3632134848b993c68e7295b1aae92ce28`. Original local SHA-256:
+`b37880c241dc516f486f75d9aa63fe55f8f6c80b1d212b324eaf6bda7450d293`.
+The existing CPU PyTorch environment was reused, adding only the downloader
+and its dependencies. Original/imported weights, source provenance and exact
+package versions are preserved under `vision_training/models/` and
+`vision_training/runs/vgg16_setup/`.
+
+Added `unet_vgg16` support and `configs/finetune_vgg16_cpu.yaml`: pretrained
+encoder frozen, decoder trainable, CPU batch 2, 256 crops, learning rate 0.00005,
+maximum 30 epochs, patience 10, existing 148 robot training/64 validation
+frames. This config excludes the robot region from validation loss and metrics.
+The original config's full-frame scoring remains available. Neither bag splits
+nor masks were changed; the AI references still require independent checking.
+
+All 76 weight tensors loaded strictly; outputs matched the pinned upstream
+architecture exactly on synthetic input. Full-resolution synthetic CPU output
+and 23 model/ROI/data tests passed; dependency check passed. No optimizer steps,
+dataset inference, training, comparison or export was launched. Aritra starts
+the experiment himself using `bash scripts/train_vgg16_cpu.sh` from
+`vision_training/`. See `vision_training/VGG16_CPU_GUIDE.md`. No improvement in
+Dice or tile-grout rejection is claimed by these setup checks.
+
+Later on 17 November, Aritra requested stopping the slow CPU run and deleting
+its fine-tuned weights. Host-process checks found no project trainer still
+running. Deleted only `best.pt` and `last.pt` from
+`runs/unet_vgg16_robot_cpu_20261117_125520/`, freeing 467,994,390 bytes
+(446.3 MiB). The run's configuration/history/log and a new `stop_cleanup.json`
+remain. Both pretrained VGG16 checkpoints were preserved and their SHA-256
+values rechecked; the dataset, annotations and earlier U-Net results were kept.
+The next run starts from the downloaded pretrained model, without resuming this
+deleted checkpoint. GPU checks identify an RTX 4060 Mobile, but `nvidia-smi`
+fails, the current 7.0.0-38 kernel has no NVIDIA module, and the environment is
+CPU-only PyTorch. Driver/CUDA installation and new training were not started.
+
+### 17 November 2026: GPU environment prepared; NVIDIA driver step pending
+
+Aritra subsequently requested GPU training. Ubuntu detects the RTX 4060 Mobile
+and recommends `nvidia-driver-595-open`; Secure Boot is enabled. The running
+7.0.0-38 kernel still has no NVIDIA module. Administrator access was checked,
+but `sudo -n true` requires Aritra's password, so no system driver installation
+or reboot was performed. The remaining user command is
+`sudo ubuntu-drivers install`, followed by a reboot and successful `nvidia-smi`.
+
+Upgraded the existing project `.venv` in place to official PyTorch
+`2.12.1+cu126`, torchvision `0.27.1+cu126` and their CUDA 12.6 runtime
+dependencies, without creating a second environment. Added
+`configs/finetune_vgg16_gpu.yaml`, `scripts/check_vgg16_gpu.py` and
+`scripts/train_vgg16_gpu.sh`. The GPU config keeps the existing data, model,
+ground ROI and objective, using CUDA, batch 4, AMP, two workers, 30 epochs
+maximum and patience 10. The launcher checks GPU readiness before creating a
+training run and provides `--check-only`; CUDA failure never falls back to CPU.
+
+Dependency consistency and 23 CPU compatibility/model/ROI/data tests passed
+after the package change. The GPU check correctly exits with status 2 because
+the system driver is unavailable. No GPU model forward or optimizer step has
+been validated on this hardware yet, and no new training was launched. Reports
+and frozen package versions are in `runs/vgg16_gpu_setup/`; remaining steps are
+in `vision_training/VGG16_GPU_GUIDE.md`.
+
+### 17 November 2026: user GPU training completed and inspected
+
+Aritra's `runs/unet_vgg16_robot_gpu_20261117_172338/` completed on CUDA after
+15 epochs, early stopping after 10 without a new best validation Dice. Average
+epoch time was 15.0 seconds (about four minutes total). GPU readiness and a
+subsequent host check show RTX 4060 Laptop GPU with driver 595.99.02, resolving
+the prior driver blocker.
+
+Saved `best.pt` is from epoch 5: validation Dice 0.4171, IoU 0.2635,
+tolerant F1 0.6038, precision 0.3938, recall 0.4433 at threshold 0.60. SHA-256:
+`58ee427fc6c4ef74b743b327a0bec01ea24df89aa3d78a1568d6cff1de817f63`.
+These are saved validation metrics on the existing 64 AI-referenced robot
+frames, with ground ROI. They are not test-bag results or FP-per-metre scores.
+Dice plateaued early despite falling loss. The assistant inspected logs,
+checkpoint metadata and curves; no new training, model inference, export or
+test comparison was launched. Results and limits are recorded in
+`docs/crack_model.md`.
+
+### 17 November 2026: validation reference revision 2 applied
+
+Aritra requested more careful annotations. Re-reviewed the five crack-positive
+garden validation originals at native pixel coordinates, with enlarged boundary
+comparisons; screened all 59 validation negatives again. Revised only the five
+positive masks: corrected fork routing, restored missing visible branches and
+replaced uniform strokes with contrast-supported widths/gaps. Intact grout,
+vegetation and the kerb joint remain background.
+
+Active raw/processed masks, batch previews and metadata were synchronized.
+Across 1,130 fingerprinted robot data files, exactly ten mask files changed
+(five raw plus their five processed copies); all other robot image/mask and
+split/index hashes are unchanged. Four reference-rendering checks passed;
+binary shape/ROI, manifest hashes and archive CRC checks passed. The trained
+checkpoint's SHA-256 is unchanged. Old labels/previews are backed up under
+`frames/annotation_batch_04_1607/revision_20261117_v2/`; the same folder contains
+`review_final/`, `README.md`, the application audit and the revised 17.5 MiB ZIP.
+
+Reference version: `garden_surfaces_1607_val_ref_v2_20261117`. Labels are still
+AI-reviewed references with recorded uncertainty, not human-verified ground
+truth. No prediction maps were used for edits; the reviewer was not blinded to
+earlier results. The existing GPU Dice 0.4171 belongs to revision 1. A label
+correction does not change model weights or establish better accuracy. No new
+training, inference, threshold selection or metric calculation was performed.
+
+### 17 November 2026: user re-evaluation on revised validation references
+
+Aritra ran `evaluate.py --split val` on the unchanged epoch-5 GPU checkpoint
+at threshold 0.60 with the ground ROI. Saved results against reference revision
+2: Dice 0.5497, IoU 0.3790, pixel precision 0.5809, recall 0.5217 and tolerant
+F1 0.6997. The earlier 0.4171 Dice used revision 1; the change reflects revised
+labels, not new training or different weights. Checkpoint hash is unchanged.
+
+All 32 indoor validation frames have empty predictions in the ROI. Garden
+negatives: 21/27 empty predictions, six with any predicted pixel. These frame
+counts are not 150-pixel alarms or FP per metre. The five positive overlays
+show many missed fine branches. Labels remain provisional AI references.
+The assistant inspected saved files/overlays and added an audit/interpretation
+note under `eval_val/`; no additional training or inference was launched.
+`docs/crack_model.md` records the reference-version table. Test-bag comparisons
+remain pending, with test references to be checked before final interpretation.
+
+### 17 November 2026 — test reference review and GPU comparison prepared
+
+Rechecked all ten positive garden 1548 test references against original RGB;
+corrected guide routing/branches, occlusions and image-supported widths. Revision
+`garden_surfaces_1548_test_ref_v2_20261117` changes 47,404 positive pixels to
+67,235. Screened all 60 test negatives again; their masks stay empty. No model
+outputs or new test scores were used for editing; prior model results were
+known to the reviewer. These remain provisional AI labels, not human ground
+truth. Old labels, final previews, trace specs and a new portable ZIP are in
+`frames/annotation_batch_06_1548/revision_20261117_v2/`.
+
+The audit checked 1,136 dataset/telemetry hashes: only ten raw positive masks
+and their processed copies changed. Images, training/validation data, splits,
+odometry and model weights are unchanged. Ten helper tests pass. Prepared
+`bash scripts/compare_v1_vgg16_gpu.sh runs/unet_vgg16_robot_gpu_20261117_172338`
+from `vision_training/` for Aritra to run. The input-only check passed on both
+bags (70 frames, 19.9108 m of eligible sampled windows); no model inference,
+training or export was launched. The eventual comparison will write tables
+beside the checkpoint and append the overall results to `docs/crack_model.md`.
+
+### 17 November 2026 — completed user-run v1/VGG16 test comparison
+
+Aritra completed the prepared comparison on 30 garden 1548 and 40 corridor
+1447 frames. Overall v1 -> VGG16 candidate: Dice 0.0585 -> 0.3540, IoU
+0.0301 -> 0.2151, FP observations/m 5.3740 -> 0.5525. Indoor alarm suppression
+drives the overall gain: corridor FP/m 12.1663 -> 0.0000 under the 150-pixel
+component rule. V2 has 17 false-positive pixels there, with no qualifying
+alarm components. Garden improvement is modest: Dice 0.3175 -> 0.3540, IoU
+0.1887 -> 0.2151; FP/m worsens slightly, 0.8377 -> 0.9214 (10 -> 11 observations).
+Garden v2 recall is 0.3177 against provisional AI references.
+
+The same saved thresholds (v1 0.80, v2 0.60), fixed test references and
+19.9108 m of eligible sampled odometry windows were used. The saved report's
+checkpoint, ROI, 70 mask, provenance and odometry hashes match current files;
+all 140 frame records and metric/count arithmetic agree. Tables and the
+per-bag interpretation are in `docs/crack_model.md`; raw results are under
+the GPU run's `comparison_v1_vgg16_test_ref_v2/`. The assistant read saved
+outputs only and launched no new training, inference or export. Keep the
+checkpoint; inspect garden errors before deciding on further training.
+
+### 17 November 2026 — saved garden predictions inspected
+
+Aritra generated 30 garden test prediction maps at threshold 0.60. Inspection
+of saved files reproduces the comparison's exact TP/FP/FN counts and Dice
+0.3540; reference-pixel recall is 0.3177. All ten positives pass a 150-total-
+pixel frame presence check. All 20 grass/dirt negatives stay below that
+cutoff: 18 are empty and two have 14 pixels each. This is a frame-presence
+check, not the component-based FP/m metric or complete segmentation accuracy.
+
+Visually reviewed all ten positive original/reference/error triptychs and
+all 20 negatives. Broad cracks are partly captured, with missed/fragmented
+fine branches. Some reference paths are still shifted/incomplete, including
+66.15 s right-hand branches; extra predictions sometimes follow visible
+fissures not covered by a reference. Test references remain unchanged after
+viewing predictions. Review images, counts and hashes are in the GPU run's
+`garden_test_predictions/error_review/`. No model was loaded and no new
+training, inference or export was launched for this inspection.
+
+Robot training has 63 positives / 85 negatives. Three positive training-mask
+spot-checks reveal incomplete/fragmented v1-assisted labels. Next priority:
+source-based review of a representative small batch of garden 1628 training
+masks before another fine-tune. Existing original images suffice; preserve
+the current test references/results and use training/validation for changes.
+
+### 17 November 2026 — all positive training annotations revised and applied
+
+Corrected all 63 positive training masks (30 garden 1618, 33 garden 1628)
+using legacy v1 seeds, registered source-image views, bounded image-supported
+widths, occlusion/ROI exclusions and accepted source-coordinate additions.
+All original/candidate pairs were reviewed; broad preliminary drafts were
+rejected. Final labels are under
+`frames/training_annotation_revision_20261117_v2/reviewed_final/` and are
+synchronized to raw and processed datasets. Positive pixels changed from
+297,655 to 425,472 (162,333 added / 34,516 removed); this is a label change,
+not a model-performance result. Labels remain provisional AI-assisted.
+
+The 1,139-file hash audit verifies only 126 intended mask-copy changes.
+All training negatives, validation/test data, images, splits, telemetry and
+weights are unchanged. All 114 pairs in the revised bags and their manifest
+hashes match; original-label and portable-dataset ZIPs pass CRC checks.
+Prepared `bash scripts/train_corrected_annotations_gpu.sh` for Aritra to run
+from `vision_training/`. Its offline label checks passed; it will use a new
+run name, record the annotation revision and preserve the old checkpoint.
+No training or test inference was started by the assistant. A six-frame
+public-pretrained training-image probe was inspected and discarded during
+annotation work, with no resulting prediction masks used in the final labels.
+
+### 17 November 2026 — crack-model presentation videos
+
+Rendered the newly downloaded held-out `garden_surfaces_1548` bag with the
+user-trained `unet_vgg16_robot_gpu_labels_v2_20261117_194634/best.pt` (epoch 22),
+saved threshold 0.95 and fixed robot ROI. Original RGB and red predictions
+appear side by side in an 86.87-second video and a 20-second 55–75 s excerpt.
+Both are H.264 MP4, 1280 x 576, 15 fps, with playback following bag time.
+They are under the run's `presentation_garden_1548/` directory with previews,
+source-frame timestamps, checkpoint/ROI hashes and verification records.
+Both complete files decode successfully; an encoded preview was inspected.
+
+Added `scripts/render_crack_video.py` to stream directly from MCAP into FFmpeg,
+including single MCAPs renamed by Google Drive, without extracted-image storage.
+This is qualitative inference only; no new accuracy scores, training, label edits,
+weight edits or bag deletions were performed.
+
+### 17 November 2026 — latest checkpoint tested against indoor tile/grout
+
+Ran the corrected-label epoch-22 checkpoint on all 40 held-out corridor 1447
+reference frames at its unchanged saved threshold 0.95 and fixed robot ROI.
+39 frames had no predicted crack pixels; one frame at 17.03 s had 57 pixels,
+visually on a black mark on a blue floor object, away from grout. No grout-line
+predictions were observed in the four reviewed contact sheets. There were
+zero components meeting the 150-pixel FP criterion and zero sampled moving
+FP observations/metre over 7.9729 m (38 moving windows). These sampled,
+provisional-reference results do not establish perfect grout rejection.
+
+Saved exact predictions, overlays, counts, hashes and verification under the
+run's `indoor_tile_grout_test/`. Added `scripts/evaluate_tile_grout.py`. Also
+created an explicitly labeled 1-fps sampled indoor preview from the 40 saved
+predictions; no original bag or further inference was needed for that video.
+No training or annotation changes were performed for this test.
+
+### 17 November 2026 — smooth indoor grout-test video
+
+Rendered the downloaded corridor 1447 source bag into a 39.27-second,
+1280 x 576 H.264 MP4 at 15 fps (589 video frames across 1,178 source colour
+messages). Used the same epoch-22 checkpoint, saved threshold 0.95 and ROI.
+Saved in the run's `presentation_corridor_1447/`, with exact prediction masks,
+CSV diagnostics, hashes and verification records. Full video decoding and
+timing/mask checks passed; source RGB matches the retained test bag.
+
+575 frames have no predicted pixels; 14 have small marks on the blue floor
+object, with peak 111 pixels/frame and largest component 109 pixels. All
+nonempty pairs were inspected, with no grout-line predictions observed.
+No component reaches the 150-pixel criterion. These are 15-fps video diagnostics,
+not a replacement for the fixed 1-Hz test metrics or a claim of perfect
+generalization. No new training, label changes or bag deletion was performed.
+
+### 17 November 2026 — current-checkpoint quantitative test results
+
+Evaluated the corrected-label epoch-22 checkpoint at saved threshold 0.95
+on the fixed 70-frame test set (30 garden 1548, 40 corridor 1447; 10 positive,
+60 negative frames). Overall Dice 0.3711, IoU 0.2278, precision 39.63%, recall
+34.89%. Sampled FP component observations/metre: overall 0.8036, garden 1.3403,
+corridor 0.0000. There are 16 moving-window FP observations over 19.9108 m.
+Indoor has zero components reaching the 150-pixel cutoff and 57 predicted
+pixels in one frame. Dice/IoU are N/A for the negative-only indoor subset.
+Pixel-level outdoor crack segmentation remains limited.
+
+Used the established fixed ROI, up-to-1-Hz cadence, 150-pixel components,
+2-pixel reference tolerance and disjoint moving odometry windows. References
+remain provisional AI-assisted annotations without independent human validation.
+This run evaluated one checkpoint and did not start training or edit labels.
+
+Saved metrics, CSVs, exact prediction masks, caption and verification under
+the run's `current_model_test_results/`; presentation PNG/PDF copies are
+`docs/figures/current_crack_model_results.*`. All 70 mask/count records and
+metric formulas passed checks; 40 indoor predictions match the earlier test;
+149 protected inputs/checkpoint hashes are unchanged. Added the repeatable
+`scripts/evaluate_current_robot.py` evaluator.
+
+### 17 November 2026 — additional unseen indoor recording: crossing 1652
+
+Rendered `crossing_slow_1652` with the current epoch-22 checkpoint, fixed
+threshold 0.95 and ROI. This recording is absent from current crack-model
+training/validation. Video: 88.53 s, 15 fps, 1,328 frames selected across 2,654
+colour messages. All 1,328 exact prediction masks are empty, before any
+150-pixel component filter. Full decoding, masks, timing and unchanged
+checkpoint/ROI hashes passed checks.
+
+Reviewed all 89 source/prediction samples across 8 sheets; intact tile/grout,
+foam, wood, book and turning views, with no floor cracks observed. Sampled
+candidate/assumed-negative false-alarm observations: 0 over 20.7191 m in 79
+moving windows, hence 0.0000/m. Up-to-1-Hz sampling and disjoint one-second
+odometry windows match the established observation-rate definition. This is
+provisional AI review with no human-verified pixel references; Dice/IoU are
+N/A, and the earlier 70-frame test remains separate. It supports rejection on
+another recording, potentially the same floor, not accuracy on all floors.
+
+Outputs: run `presentation_crossing_1652/`, with the standalone MP4, masks
+and `indoor_inspection/` reports/CSVs/odometry/review images. Summary PNG/PDF:
+`docs/figures/crossing_slow_1652_results.*`. Added the non-inference
+`scripts/inspect_indoor_video.py` postprocessor. Original bag and training
+data/weights are preserved; no training or annotation changes were performed.
+
 ## 4. Next steps
 
 Crack model (Aritra, steps in `docs/crack_model.md`):

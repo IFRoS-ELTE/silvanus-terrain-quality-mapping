@@ -68,9 +68,12 @@ def main():
     dataset = CrackDataset(root, args.split, args.sources or cfg["data"].get("eval_sources"))
     loader = DataLoader(dataset, batch_size=1, shuffle=False)
     tol = cfg["eval"]["tolerance_px"]
+    valid_mask = None
+    if cfg["eval"].get("ground_mask"):
+        valid_mask = np.asarray(Image.open(resolve_path(cfg["eval"]["ground_mask"])).convert("L")) > 127
 
     meter, _, preds = evaluate(model, loader, device, thresholds=[threshold],
-                               tolerance_px=tol, keep_predictions=True)
+                               tolerance_px=tol, keep_predictions=True, valid_mask=valid_mask)
 
     # Per dataset numbers: public datasets differ a lot (asphalt vs concrete,
     # camera, label style), so one overall number hides a lot.
@@ -80,9 +83,9 @@ def main():
     for sid, prob in preds.items():
         sample = by_id[sid]
         gt = np.array(Image.open(root / sample.mask)) > 127
-        per_source[sample.source].update(prob, gt)
+        per_source[sample.source].update(prob, gt, valid_mask=valid_mask)
         single = SegmentationMeter([threshold], tol)
-        single.update(prob, gt)
+        single.update(prob, gt, valid_mask=valid_mask)
         per_image.append({"sample_id": sid, "source": sample.source,
                           **{k: round(v, 4) for k, v in single.compute(threshold).items()}})
 
@@ -90,6 +93,7 @@ def main():
         "checkpoint": str(ckpt_path),
         "split": args.split,
         "num_images": len(preds),
+        "ground_mask": cfg["eval"].get("ground_mask"),
         "overall": meter.compute(threshold),
         "per_source": {src: m.compute(threshold) for src, m in sorted(per_source.items())},
     }
@@ -109,6 +113,9 @@ def main():
         image = np.array(Image.open(root / sample.image).convert("RGB"))
         gt = np.array(Image.open(root / sample.mask)) > 127
         pred = preds[r["sample_id"]] >= threshold
+        if valid_mask is not None:
+            gt = gt & valid_mask
+            pred = pred & valid_mask
         Image.fromarray(overlay(image, gt, pred)).save(
             out_dir / "overlays" / f"{tag}_{r['dice']:.3f}_{r['sample_id']}.png")
 
