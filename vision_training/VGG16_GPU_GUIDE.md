@@ -19,7 +19,7 @@ have now been revised, reviewed and synchronized. The 85 training negatives,
 validation/test data and old weights remain unchanged.
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_corrected_annotations_gpu.sh
 ```
 
@@ -41,7 +41,7 @@ Dice 0.5497 and IoU 0.3790. This score change comes from revised labels.
 The next experiment uses the existing checkpoint; no new training is needed.
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/compare_v1_vgg16_gpu.sh runs/unet_vgg16_robot_gpu_20261117_172338
 ```
 
@@ -110,7 +110,7 @@ not required for these prebuilt PyTorch packages.
 To repeat the environment installation if needed:
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 .venv/bin/python -I -m pip install --no-cache-dir -r requirements-vgg16-gpu.txt
 ```
 
@@ -121,7 +121,7 @@ kernel driver.
 ## Check readiness without training
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_vgg16_gpu.sh --check-only
 ```
 
@@ -135,7 +135,7 @@ is unavailable. There is no automatic CPU fallback.
 Once readiness passes:
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_vgg16_gpu.sh
 ```
 

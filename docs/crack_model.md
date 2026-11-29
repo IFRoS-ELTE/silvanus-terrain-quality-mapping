@@ -668,7 +668,7 @@ hashes are unchanged; previous results remain tied to their original references.
 The next user-run command is:
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/compare_v1_vgg16_gpu.sh runs/unet_vgg16_robot_gpu_20261117_172338
 ```
 
@@ -723,7 +723,7 @@ Training code, configs, `predict.py`, `make_robot_mask.py`: ask Yamin. Bags, top
 
 Diagnostic results against provisional AI reference masks. Thresholds are taken unchanged from each checkpoint's validation setting. FP observations are 8-connected predicted components of at least 150 pixels with no reference crack within 2 pixels, sampled at up to 1 Hz. They are repeated frame observations, not unique physical hazards. Distance uses disjoint windows capped at 1 s around selected frames and raw XY odometry; windows travelling less than 0.01 m are excluded from FP/m. Unobserved gaps and robot pixels are excluded. Dice/IoU are micro-averaged raw pixel overlaps; per-bag Dice/IoU are N/A when that bag has no positive reference pixels.
 
-Detailed results: `/home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training/runs/unet_vgg16_robot_gpu_20261117_172338/comparison_v1_vgg16_test_ref_v2`.
+Detailed results: `vision_training/runs/unet_vgg16_robot_gpu_20261117_172338/comparison_v1_vgg16_test_ref_v2`.
 
 ### Per-bag interpretation of the completed comparison
 
@@ -833,7 +833,7 @@ sidecar records the new mask hashes and source/review method.
 The user-run retraining command is:
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_corrected_annotations_gpu.sh
 ```
 

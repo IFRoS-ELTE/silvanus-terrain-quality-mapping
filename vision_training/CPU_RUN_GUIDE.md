@@ -9,7 +9,7 @@ These archived checkpoints are not used by the commands below.
 Open a terminal and run:
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_cpu.sh
 ```
 

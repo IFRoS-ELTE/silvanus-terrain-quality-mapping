@@ -214,6 +214,21 @@ Requested by the team lead: the IMU roughness node on bag replay, and the box pl
 - Medians per surface reproduce PROGRESS.md: camera within 0.3 mm; IMU equal for wood chips and grass/dirt, asphalt 2.55 vs 2.2 and red path 0.31 vs 0.51 (per-distance vs per-time sampling, corrected labels, few red-path pieces).
 - Camera unevenness against IMU roughness: Spearman rho = -0.54 over 239 pieces, and no positive relation inside any surface. The camera measures shape, the band ratio measures hardness. Reported as complementary signals, not as "the camera predicts the IMU". For the team lead: the bump-check figure should use crossing jolts instead.
 
+### 2026-11-11: terrain class mask for the Nav2 costmap
+
+Requested by the team lead: a class per pixel for the semantic segmentation costmap layer (kiwicampus/semantic_segmentation_layer), so Nav2 can treat grass and wood chips as costly. The team lead does the ROS side (mask, confidence and LabelInfo topics, point cloud, costmap on bag 1628).
+
+- `deploy/terrain_onnx.py`: new `patch_probs()` (softmax per patch) used by both `predict()` and the new `predict_mask()`, which fills each patch box with its class id (255 outside the boxes and below 0.5 confidence) and a uint8 confidence image. Copied into `src/rgb_terrain/rgb_terrain/`.
+- `tests/test_terrain.py`: four mask tests; the small ONNX model is now a shared fixture. 10 tests pass.
+- `scripts/terrain_mask_examples.py`: overlays on 1628 at 10, 35, 55, 75 s and the most mixed frame near 45 s (`docs/media/terrain_mask_1628_*.png`). Section "Class mask for the costmap" in `docs/terrain_classifier.md`.
+- The team lead ran `terrain_imu` and `rgb_terrain` under ROS on bag 1628. Red path came out 0.74 in that run against 0.35 here: to check.
+
+### 2026-11-11 (later): red path check, crossings height against jolt
+
+- Red path on 1628: the team lead's ROS run gave 0.74, the replay 0.35. Same values: median 0.35, mean 0.75. On 1628 the red path is in the speed range for only 7 s, and the last 3.5 s are covered in loose wood chips (ratio 1-3). Note in `docs/surface_roughness.md`.
+- `tools/analysis/crossing_jolts.py` (rosbags, no ROS): per pass over each tape-measured object in 1652 and 1703, the camera height (the method of `score_groundtruth.py`), which wheels ran over it (robot-frame position when each axle passes) and the jolt (`hazard_map.py`). The first version required both wheels of an axle on the object and found only the long ones; fixed.
+- Result: heights within 4 mm of the tape; jolt not related to height (rho 0.00, 17 passes), related to speed (rho 0.87, rigid objects). Foam strips felt on some passes at 0.26-0.42 m/s. Straddled objects not felt. The 1703 return pass has no camera and drifts 0.4 m sideways, so it is left out of the figure.
+- Advice for the new runs: rigid objects of several heights in a wheel track, a few passes per speed.
 ### 2026-11-11: first local AI-assisted crack training labels
 
 Aritra requested annotation without working in CVAT. The assistant
@@ -502,7 +517,7 @@ data-only check also passed with `model_execution: false`; no actual model
 inference or further training was run after the stop. Manual instructions
 are in `vision_training/CPU_RUN_GUIDE.md`.
 
-### 17 November 2026: separate pretrained crack U-Net VGG16 CPU setup
+### 2026-11-17: separate pretrained crack U-Net VGG16 CPU setup
 
 Aritra requested a pretrained alternative and asked to receive a training
 command after setup. Downloaded the author's 117,241,281-byte VGG16 crack
@@ -541,7 +556,7 @@ deleted checkpoint. GPU checks identify an RTX 4060 Mobile, but `nvidia-smi`
 fails, the current 7.0.0-38 kernel has no NVIDIA module, and the environment is
 CPU-only PyTorch. Driver/CUDA installation and new training were not started.
 
-### 17 November 2026: GPU environment prepared; NVIDIA driver step pending
+### 2026-11-17: GPU environment prepared; NVIDIA driver step pending
 
 Aritra subsequently requested GPU training. Ubuntu detects the RTX 4060 Mobile
 and recommends `nvidia-driver-595-open`; Secure Boot is enabled. The running
@@ -566,7 +581,7 @@ been validated on this hardware yet, and no new training was launched. Reports
 and frozen package versions are in `runs/vgg16_gpu_setup/`; remaining steps are
 in `vision_training/VGG16_GPU_GUIDE.md`.
 
-### 17 November 2026: user GPU training completed and inspected
+### 2026-11-17: user GPU training completed and inspected
 
 Aritra's `runs/unet_vgg16_robot_gpu_20261117_172338/` completed on CUDA after
 15 epochs, early stopping after 10 without a new best validation Dice. Average
@@ -584,7 +599,7 @@ checkpoint metadata and curves; no new training, model inference, export or
 test comparison was launched. Results and limits are recorded in
 `docs/crack_model.md`.
 
-### 17 November 2026: validation reference revision 2 applied
+### 2026-11-17: validation reference revision 2 applied
 
 Aritra requested more careful annotations. Re-reviewed the five crack-positive
 garden validation originals at native pixel coordinates, with enlarged boundary
@@ -609,7 +624,7 @@ earlier results. The existing GPU Dice 0.4171 belongs to revision 1. A label
 correction does not change model weights or establish better accuracy. No new
 training, inference, threshold selection or metric calculation was performed.
 
-### 17 November 2026: user re-evaluation on revised validation references
+### 2026-11-17: user re-evaluation on revised validation references
 
 Aritra ran `evaluate.py --split val` on the unchanged epoch-5 GPU checkpoint
 at threshold 0.60 with the ground ROI. Saved results against reference revision
@@ -626,7 +641,7 @@ note under `eval_val/`; no additional training or inference was launched.
 `docs/crack_model.md` records the reference-version table. Test-bag comparisons
 remain pending, with test references to be checked before final interpretation.
 
-### 17 November 2026 — test reference review and GPU comparison prepared
+### 2026-11-17: test reference review and GPU comparison prepared
 
 Rechecked all ten positive garden 1548 test references against original RGB;
 corrected guide routing/branches, occlusions and image-supported widths. Revision
@@ -646,7 +661,7 @@ bags (70 frames, 19.9108 m of eligible sampled windows); no model inference,
 training or export was launched. The eventual comparison will write tables
 beside the checkpoint and append the overall results to `docs/crack_model.md`.
 
-### 17 November 2026 — completed user-run v1/VGG16 test comparison
+### 2026-11-17: completed user-run v1/VGG16 test comparison
 
 Aritra completed the prepared comparison on 30 garden 1548 and 40 corridor
 1447 frames. Overall v1 -> VGG16 candidate: Dice 0.0585 -> 0.3540, IoU
@@ -666,7 +681,7 @@ the GPU run's `comparison_v1_vgg16_test_ref_v2/`. The assistant read saved
 outputs only and launched no new training, inference or export. Keep the
 checkpoint; inspect garden errors before deciding on further training.
 
-### 17 November 2026 — saved garden predictions inspected
+### 2026-11-17: saved garden predictions inspected
 
 Aritra generated 30 garden test prediction maps at threshold 0.60. Inspection
 of saved files reproduces the comparison's exact TP/FP/FN counts and Dice
@@ -690,7 +705,7 @@ source-based review of a representative small batch of garden 1628 training
 masks before another fine-tune. Existing original images suffice; preserve
 the current test references/results and use training/validation for changes.
 
-### 17 November 2026 — all positive training annotations revised and applied
+### 2026-11-17: all positive training annotations revised and applied
 
 Corrected all 63 positive training masks (30 garden 1618, 33 garden 1628)
 using legacy v1 seeds, registered source-image views, bounded image-supported
@@ -713,7 +728,7 @@ No training or test inference was started by the assistant. A six-frame
 public-pretrained training-image probe was inspected and discarded during
 annotation work, with no resulting prediction masks used in the final labels.
 
-### 17 November 2026 — crack-model presentation videos
+### 2026-11-17: crack-model presentation videos
 
 Rendered the newly downloaded held-out `garden_surfaces_1548` bag with the
 user-trained `unet_vgg16_robot_gpu_labels_v2_20261117_194634/best.pt` (epoch 22),
@@ -729,7 +744,7 @@ including single MCAPs renamed by Google Drive, without extracted-image storage.
 This is qualitative inference only; no new accuracy scores, training, label edits,
 weight edits or bag deletions were performed.
 
-### 17 November 2026 — latest checkpoint tested against indoor tile/grout
+### 2026-11-17: latest checkpoint tested against indoor tile/grout
 
 Ran the corrected-label epoch-22 checkpoint on all 40 held-out corridor 1447
 reference frames at its unchanged saved threshold 0.95 and fixed robot ROI.
@@ -746,7 +761,7 @@ created an explicitly labeled 1-fps sampled indoor preview from the 40 saved
 predictions; no original bag or further inference was needed for that video.
 No training or annotation changes were performed for this test.
 
-### 17 November 2026 — smooth indoor grout-test video
+### 2026-11-17: smooth indoor grout-test video
 
 Rendered the downloaded corridor 1447 source bag into a 39.27-second,
 1280 x 576 H.264 MP4 at 15 fps (589 video frames across 1,178 source colour
@@ -762,7 +777,7 @@ No component reaches the 150-pixel criterion. These are 15-fps video diagnostics
 not a replacement for the fixed 1-Hz test metrics or a claim of perfect
 generalization. No new training, label changes or bag deletion was performed.
 
-### 17 November 2026 — current-checkpoint quantitative test results
+### 2026-11-17: current-checkpoint quantitative test results
 
 Evaluated the corrected-label epoch-22 checkpoint at saved threshold 0.95
 on the fixed 70-frame test set (30 garden 1548, 40 corridor 1447; 10 positive,
@@ -785,7 +800,7 @@ metric formulas passed checks; 40 indoor predictions match the earlier test;
 149 protected inputs/checkpoint hashes are unchanged. Added the repeatable
 `scripts/evaluate_current_robot.py` evaluator.
 
-### 17 November 2026 — additional unseen indoor recording: crossing 1652
+### 2026-11-17: additional unseen indoor recording: crossing 1652
 
 Rendered `crossing_slow_1652` with the current epoch-22 checkpoint, fixed
 threshold 0.95 and ROI. This recording is absent from current crack-model
@@ -809,6 +824,7 @@ and `indoor_inspection/` reports/CSVs/odometry/review images. Summary PNG/PDF:
 `scripts/inspect_indoor_video.py` postprocessor. Original bag and training
 data/weights are preserved; no training or annotation changes were performed.
 
+
 ## 4. Next steps
 
 Crack model (Aritra, steps in `docs/crack_model.md`):
@@ -819,7 +835,7 @@ Crack model (Aritra, steps in `docs/crack_model.md`):
 
 Terrain (Yamin):
 5. ~~Train and evaluate the terrain classifier~~ Done, see above. Publish `rgb_terrain_v1.onnx` as the GitHub release `terrain-model-v1`.
-6. Run the `rgb_terrain` node on a bag under ROS (not run yet), and give it to the fusion side.
+6. ~~Run the `rgb_terrain` node on a bag under ROS~~ Done by the team lead. Class mask for the costmap: done 11 Nov.
 7. Run Aritra's fine-tune when his annotations are ready.
 8. Optional: a `concrete` class from the concrete in `garden_surfaces_1536`; terrain on another day or in other light.
 

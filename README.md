@@ -26,7 +26,7 @@ The short version: **the camera predicts, the IMU confirms.**
 | 2 | Crack model trained and released for the robot | Done, model v1 running in the crack node on our recordings |
 | 2 | Indoor map with SLAM, Nav2 to a goal on it | Done 27 Oct: the corridor loop closes to 1 cm, the robot drives to goals from RViz |
 | 2 | IMU roughness | Done 9 Nov: node publishes the fast/slow band ratio on `/terrain/imu_roughness`; checked on bag replay (section 3) |
-| 2 | RGB terrain classifier | Done 9 Nov: 99.5 % of frames right on runs it never saw, five surfaces (section 3); ROS node tested on a bag |
+| 2 | RGB terrain classifier | Done 9 Nov: 99.5 % of frames right on runs it never saw, five surfaces (section 3); ROS node tested on a bag; class mask per patch for the Nav2 costmap (11 Nov) |
 | 2 | Annotation of our own crack frames | In progress |
 | 3 (15-21 Oct) | Zigzag coverage sweep | First sweep on the robot 27 Oct, Nav2 through the governor; its stall at a lane change is fixed and checked in simulation |
 | 3 | Speed governor: slow down so the IMU can feel a hazard, stop before obstacles | Live on the robot 27 Oct: slows to 0.2 m/s, feels 10-74 mm plates, stops for walls and tall objects |
@@ -84,6 +84,12 @@ What else the crossing runs showed:
 - It never feels the 20 mm foam, because foam squashes under the tyre. This is a result: some hazards the camera sees are harmless for this robot.
 - Above about 0.4 m/s the robot's own shaking on tile hides every object. The IMU can only confirm a hazard if the robot slows down near it, which is what the speed governor is for.
 
+**Height against jolt, per crossing.** On the two crossing runs the camera measures every object within 4 mm of the tape. For each pass we checked which wheel ran over the object and how hard the IMU jolted. The jolt does not grow with height here (rho = 0.00 over 17 passes, heights 15-47 mm); it grows with speed (rho = 0.87 for the rigid objects). Foam strips were felt on some passes at 0.26-0.42 m/s, and objects passing between the wheels are not felt. The next recordings at 0.2, 0.3 and 0.4 m/s need rigid objects of several heights in a wheel track, to give a height-jolt curve per speed. Details: [docs/surface_roughness.md](docs/surface_roughness.md#crossings-bump-height-against-the-imu-jolt).
+
+<p align="center">
+  <img src="docs/media/crossing_jolts.png" width="65%" alt="Camera bump height against IMU jolt per crossing, two runs">
+</p>
+
 ## 3. Outdoor surfaces
 
 <p align="center">
@@ -138,6 +144,12 @@ Which surface it confused with which, on the held-out runs 1628 (outdoor) and 14
 </p>
 
 The surfaces are visually distinct and all outdoor runs were recorded on one afternoon, so this shows the classifier works on our recordings, not yet on other days or surfaces. On a run with ground it has no class for, it calls smooth concrete "asphalt" with high confidence. A metal drain grate gets low confidence, so the node publishes `unknown` there. Details, both folds and the confusion matrix: [docs/terrain_classifier.md](docs/terrain_classifier.md).
+
+For the Nav2 costmap the classifier also gives a class per patch instead of one per frame (`predict_mask()`), so the robot sees where one surface ends and the next starts. At the change from wood chips to dirt, four patches say grass/dirt, one is unsure and is left unknown:
+
+<p align="center">
+  <img src="docs/media/terrain_mask_1628_change.png" width="55%" alt="Per-patch terrain mask at a surface change: patches disagree, one is unknown">
+</p>
 
 ### Roughness per surface, camera against IMU
 
@@ -267,7 +279,7 @@ Every hazard will end up in one of three classes, which is the main result of th
 | [docs/schema.md](docs/schema.md) | Topic names and message formats |
 | [docs/crack_model.md](docs/crack_model.md) | Crack model: files, how to use it in the node, annotation and fine-tuning |
 | [docs/terrain_classifier.md](docs/terrain_classifier.md) | RGB terrain classifier: labels, training by held-out run, results, the ROS node |
-| [docs/surface_roughness.md](docs/surface_roughness.md) | IMU roughness node, roughness per surface, camera unevenness against IMU roughness |
+| [docs/surface_roughness.md](docs/surface_roughness.md) | IMU roughness node, roughness per surface, camera unevenness against IMU roughness, bump height against IMU jolt per crossing |
 | [docs/vision_log.md](docs/vision_log.md) | Vision decisions and results, step by step |
 | [docs/robot/](docs/robot/) | Arm pose, IMU mount, how to run a robot session |
 | [tools/analysis/](tools/analysis/README.md) | Scripts that make every figure on this page |

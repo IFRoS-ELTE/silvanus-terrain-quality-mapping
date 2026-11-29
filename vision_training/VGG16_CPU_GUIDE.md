@@ -33,7 +33,7 @@ ability to reject tile-like lines still needs checking on this robot camera.
 ## Start fine-tuning manually
 
 ```bash
-cd /home/aritra-das/workspaces/silvanus-terrain-quality-mapping/vision_training
+cd vision_training   # from the repository root
 bash scripts/train_vgg16_cpu.sh
 ```
 
