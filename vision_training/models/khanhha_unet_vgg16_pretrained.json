@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/khanhha/crack_segmentation",
+  "source_url": "https://drive.google.com/uc?id=1wA2eAsyFZArG3Zc9OaKvnBuxSAPyDl08",
+  "source_sha256": "b37880c241dc516f486f75d9aa63fe55f8f6c80b1d212b324eaf6bda7450d293",
+  "converted_sha256": "4bdf52f527cd6c0c1dd2ff8d2e44c180470d1f844cfd1a648efb86c8ac37dfe4",
+  "upstream_commit": "e924b6a3632134848b993c68e7295b1aae92ce28",
+  "architecture": "unet_vgg16",
+  "threshold": 0.5,
+  "threshold_origin": "uncalibrated preview default",
+  "fine_tuned_locally": false
+}

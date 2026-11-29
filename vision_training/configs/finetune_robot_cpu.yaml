@@ -1,0 +1,45 @@
+# CPU variant of finetune_robot.yaml for Aritra's laptop.
+# Keeps the model, data mix, crop size, learning rate and epoch limit.
+# Run from vision_training with OMP_NUM_THREADS=4 MKL_NUM_THREADS=4.
+#   .venv/bin/python scripts/train.py --config configs/finetune_robot_cpu.yaml
+
+experiment: unet16_finetune_robot_cpu
+seed: 42
+device: cpu
+output_dir: runs
+
+data:
+  processed_root: data/processed
+  train_sources: [deepcrack, crackforest, robot]
+  eval_sources: [robot]
+  crop_size: 256
+  crack_bias: 0.5
+  photometric: 0.25
+  num_workers: 2
+
+model:
+  name: unet
+  base_channels: 16
+  depth: 4
+  dropout: 0.1
+  init_from: models/crack_unet16_v1.pt
+
+loss:
+  bce_weight: 0.5
+  dice_weight: 0.5
+  pos_weight: 5.0
+
+train:
+  epochs: 60
+  batch_size: 4
+  lr: 0.0003
+  weight_decay: 0.0001
+  amp: false
+  grad_clip: 1.0
+  early_stop_patience: 20
+  max_train_batches: null
+  max_val_batches: null
+
+eval:
+  thresholds: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
+  tolerance_px: 2

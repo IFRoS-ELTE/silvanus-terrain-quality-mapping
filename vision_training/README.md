@@ -47,7 +47,38 @@ python scripts/make_robot_mask.py --frames ../frames/bag_a ../frames/bag_b ../fr
 python scripts/train.py --config configs/finetune_robot.yaml
 ```
 
+For CPU fine-tuning on the laptop, use the same v1 starting checkpoint and
+prepared public/robot datasets, then run:
+
+```bash
+bash scripts/train_cpu.sh
+```
+
+This uses `configs/finetune_robot_cpu.yaml`: CPU device, batch size 4,
+two data-loading workers and mixed precision disabled. The model, data mix,
+256-pixel crops, learning rate and 60-epoch limit match the GPU configuration.
+The launcher defaults to four compute threads and isolates the project
+environment from ROS Python overlays. Every run writes its checkpoints and
+training history under `runs/`, just like the GPU workflow.
+
+When your own training finishes, run
+`bash scripts/finish_cpu_run.sh runs/<YOUR_NEW_RUN_FOLDER>` to export v2,
+produce the v1/v2 Dice/IoU/FP-per-metre comparison and append its table to
+`docs/crack_model.md`. See [the manual CPU guide](CPU_RUN_GUIDE.md) for the
+exact commands, output files and FP counting definition. Setup starts no
+training or model comparison automatically.
+
 The released model, how the ROS node uses it, and the annotation and fine-tuning steps are in [docs/crack_model.md](../docs/crack_model.md).
+
+For the separately downloaded crack-trained U-Net VGG16, see the
+[VGG16 CPU guide](VGG16_CPU_GUIDE.md). Start that experiment manually with
+`bash scripts/train_vgg16_cpu.sh`; setup itself does not launch training.
+
+For the RTX 4060 GPU setup and the remaining administrator driver step, see
+the [VGG16 GPU guide](VGG16_GPU_GUIDE.md). After `nvidia-smi` works,
+`bash scripts/train_vgg16_gpu.sh --check-only` checks readiness and
+`bash scripts/train_vgg16_gpu.sh` starts CUDA fine-tuning. The launcher fails
+if CUDA is unavailable and does not fall back to CPU.
 
 ## Code layout
 

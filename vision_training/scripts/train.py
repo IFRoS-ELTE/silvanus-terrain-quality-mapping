@@ -26,6 +26,8 @@ import matplotlib
 
 matplotlib.use("Agg")  # no display on the GPU server
 import matplotlib.pyplot as plt
+import numpy as np
+from PIL import Image
 import torch
 from torch.utils.data import DataLoader
 
@@ -109,7 +111,9 @@ def main():
              len(train_loader.dataset), len(val_loader.dataset))
 
     model = build_model(cfg["model"]).to(device)
-    log.info("Model: %s with %.2fM parameters", cfg["model"]["name"], count_parameters(model) / 1e6)
+    log.info("Model: %s with %.2fM trainable parameters (%.2fM total)",
+             cfg["model"]["name"], count_parameters(model) / 1e6,
+             sum(p.numel() for p in model.parameters()) / 1e6)
 
     # Fine-tuning: start from the weights of an earlier run instead of from
     # scratch. Only the weights are taken; optimizer, schedule and epoch
@@ -117,18 +121,29 @@ def main():
     init_from = cfg["model"].get("init_from")
     if init_from:
         ckpt = torch.load(resolve_path(init_from), map_location=device, weights_only=False)
+        if ckpt["config"]["model"].get("name", "unet") != cfg["model"].get("name", "unet"):
+            raise ValueError("init_from checkpoint has a different model architecture")
         if ckpt["config"]["model"].get("base_channels") != cfg["model"].get("base_channels"):
             raise ValueError("init_from checkpoint has a different base_channels than this config")
         model.load_state_dict(ckpt["model"])
-        log.info("Initialised from %s (epoch %d, val Dice %.4f)",
-                 init_from, ckpt["epoch"], ckpt["val_metrics"]["dice"])
+        source_dice = ckpt.get("val_metrics", {}).get("dice")
+        log.info("Initialised from %s (source epoch %s%s)", init_from,
+                 ckpt.get("epoch", "unknown"),
+                 f", source val Dice {source_dice:.4f}" if source_dice is not None
+                 else "; source Dice not supplied")
 
     criterion = BceDiceLoss(**cfg["loss"]).to(device)
     t = cfg["train"]
-    optimizer = torch.optim.AdamW(model.parameters(), lr=t["lr"], weight_decay=t["weight_decay"])
+    optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad),
+                                  lr=t["lr"], weight_decay=t["weight_decay"])
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=t["epochs"])
     scaler = torch.amp.GradScaler("cuda") if t.get("amp") and device.type == "cuda" else None
     eval_cfg = cfg["eval"]
+    valid_mask = None
+    if eval_cfg.get("ground_mask"):
+        valid_mask = np.asarray(Image.open(resolve_path(eval_cfg["ground_mask"])).convert("L")) > 127
+        log.info("Validation ground mask: %s (%d pixels)",
+                 eval_cfg["ground_mask"], valid_mask.sum())
 
     history = []
     best_dice, epochs_without_gain = -1.0, 0
@@ -143,6 +158,7 @@ def main():
             model, val_loader, device, criterion,
             thresholds=eval_cfg["thresholds"], tolerance_px=eval_cfg["tolerance_px"],
             max_batches=t.get("max_val_batches"),
+            valid_mask=valid_mask,
         )
         scheduler.step()
 
@@ -159,7 +175,7 @@ def main():
             "seconds": round(time.time() - start, 1),
         }
         history.append(row)
-        log.info("epoch %3d | train %.4f | val %.4f | Dice %.3f IoU %.3f tolF1 %.3f @%.1f | %.0fs",
+        log.info("epoch %3d | train %.4f | val %.4f | Dice %.3f IoU %.3f tolF1 %.3f @%.2f | %.0fs",
                  epoch, train_loss, val_loss, val["dice"], val["iou"], val["tol_f1"],
                  val["threshold"], row["seconds"])
 

@@ -55,13 +55,24 @@ class SegmentationMeter:
         self._struct = _disk(tolerance_px)
         self.counts = {t: _Counts() for t in self.thresholds}
 
-    def update(self, probs: np.ndarray, target: np.ndarray) -> None:
-        """probs and target are (H, W) arrays for one image."""
+    def update(self, probs: np.ndarray, target: np.ndarray,
+               valid_mask: np.ndarray | None = None) -> None:
+        """Score one image; pixels outside valid_mask do not contribute."""
+        if probs.shape != target.shape:
+            raise ValueError("Probability and target shapes must match")
+        if valid_mask is not None:
+            valid_mask = np.asarray(valid_mask, dtype=bool)
+            if valid_mask.shape != target.shape or not valid_mask.any():
+                raise ValueError("Valid mask must match the image and contain ground pixels")
         gt = target > 0.5
+        if valid_mask is not None:
+            gt = gt & valid_mask
         gt_near = binary_dilation(gt, self._struct) if self._struct is not None else gt
 
         for t in self.thresholds:
             pred = probs >= t
+            if valid_mask is not None:
+                pred = pred & valid_mask
             c = self.counts[t]
             tp = int(np.logical_and(pred, gt).sum())
             fp = int(np.logical_and(pred, ~gt).sum())

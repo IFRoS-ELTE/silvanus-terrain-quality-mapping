@@ -1,0 +1,2 @@
+# Optional downloader only. Reuse the project's existing CPU torch/torchvision.
+gdown==5.2.2
